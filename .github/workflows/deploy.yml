@@ -1,0 +1,47 @@
+name: Student CI and gated SSH deployment
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: student-deploy-main
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch exact workflow commit without external actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $AUTH" fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          node --test test.cjs
+  deploy:
+    needs: test
+    if: vars.ENABLE_DEPLOY == 'true'
+    environment: student-lab
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy reviewed commit to preconfigured host
+        env:
+          HOST: ${{ secrets.HOST_DNS }}
+          USERNAME: ${{ secrets.USERNAME }}
+          DEPLOY_KEY: ${{ secrets.EC2_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          install -m 700 -d ~/.ssh
+          printf '%s
+' "$DEPLOY_KEY" > ~/.ssh/lab_key
+          chmod 600 ~/.ssh/lab_key
+          printf '%s
+' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          trap 'rm -f ~/.ssh/lab_key' EXIT
+          ssh -i ~/.ssh/lab_key -o BatchMode=yes -o StrictHostKeyChecking=yes "$USERNAME@$HOST" "bash /home/ubuntu/student-app-deploy.sh $GITHUB_SHA"

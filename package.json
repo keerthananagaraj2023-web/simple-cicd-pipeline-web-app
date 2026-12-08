@@ -1,0 +1,12 @@
+{
+  "name": "student-cicd-lab",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test test.cjs",
+    "start": "node app.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
