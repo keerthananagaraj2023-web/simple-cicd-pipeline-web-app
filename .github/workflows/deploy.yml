@@ -41,9 +41,5 @@ jobs:
           printf '%s' "$DEPLOY_KEY" > ~/.ssh/lab_key
           chmod 600 ~/.ssh/lab_key
           printf '%s' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          printf '%s'
-          "$DEPLOY_KEY" > ~/.ssh/lab_key
-          chmod 600 ~/.ssh/lab_key
-          printf '%s'  "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           trap 'rm -f ~/.ssh/lab_key' EXIT
           ssh -i ~/.ssh/lab_key -o BatchMode=yes -o StrictHostKeyChecking=yes "$USERNAME@$HOST" "bash /home/ubuntu/student-app-deploy.sh $GITHUB_SHA"
